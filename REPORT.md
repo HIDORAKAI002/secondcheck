@@ -1,17 +1,28 @@
 # SecondCheck technical report
 
+[Overview](README.md) · [Reproduce the run](docs/setup.md#live-hindsight) · [Live test output](docs/evidence/hindsight-smoke.json)
+
 ## What the test isolates
 
 A freight explanation should carry across invoices without carrying over permission to pay. SecondCheck holds **DP-1048 / PO-7842** constant: ₹48,000 of goods and ₹1,200 of itemized freight. A cold check finds the unexplained variance. The reviewer then records an explanation from **DP-1017 / PO-7811**, a different synthetic case with freight addendum FR-17. A new review request checks the unchanged DP-1048 and cites the earlier case when its scope matches.
 
-The two requests have different review IDs. They share the same invoice and demo run scope, not a prior response or transcript. DP-1048 is never retained as a training example. Turning memory on changes the evidence available to the reviewer, not the invoice or its authority.
+The first and last requests have different review IDs. They share the same invoice and demo run scope, not a prior response or transcript. The [HTTP test](smoke.mjs#L10-L26) also asks for evidence before saving anything. Even with memory enabled, that request finds no match. Only the historical case is saved.
 
 ## How it works
 
-```text
-Reviewer records a precedent -> Node API -> Hindsight retain
-New review -> pre-recall checks -> Hindsight recall
-            -> validate returned metadata -> scoped explanation or human review
+The reviewer saves DP-1017 through `POST /api/retain`. On a new `POST /api/review`, the [Node API](server.mjs) follows this path:
+
+```mermaid
+flowchart TD
+    A["Invoice under review"] --> B{"Duplicate, bank or arithmetic issue?"}
+    B -->|Yes| C["Hold for review · skip recall"]
+    B -->|No| D{"Memory on and eligible freight?"}
+    D -->|No| E["Needs review"]
+    D -->|Yes| F["Recall from Hindsight"]
+    F -->|Unavailable| E
+    F -->|Response| G{"Valid source and scope match?"}
+    G -->|No| E
+    G -->|Yes| H["Freight explained · cite earlier review"]
 ```
 
 - **Retain:** [`review.mjs`](review.mjs) binds editable reviewer rationale to a fixed source invoice, PO, reviewer and addendum. It includes the vendor ID, route HYD-LM17, term FCA HYD, cap in integer paise and demo scope. [`memory.mjs`](memory.mjs) requests synchronous retain and requires a successful receipt for one item.
@@ -19,6 +30,8 @@ New review -> pre-recall checks -> Hindsight recall
 - **Decision:** The app checks duplicates, missing or changed remittance details, and inconsistent arithmetic **before** recall. The matcher independently validates vendor, route, term, scope, historical source and reviewer metadata, a distinct prior invoice, and the itemized amount against the cap. If the result passes, the workbench shows the rationale and returned identifiers. If a lookup fails, it says **Memory unavailable** and sends the case to review. A genuine miss is shown separately. There is no payment or approval endpoint.
 
 ## What ran
+
+The [live HTTP result](docs/evidence/hindsight-smoke.json) preserves the stable fields from a clean Linux run against [the tested source](https://github.com/HIDORAKAI002/secondcheck/tree/58ac5efcbd24f74df497e181f79328379d83e14b). Only the run-specific review, memory, chunk and document identifiers have been omitted. The [workbench screenshot](docs/evidence/workbench.png) shows a separate live browser session.
 
 | Verification | Result |
 | --- | --- |
@@ -30,13 +43,16 @@ New review -> pre-recall checks -> Hindsight recall
 | Synthetic input | Observed outcome | Evidence behavior |
 | --- | --- | --- |
 | DP-1048, memory off | **Needs review** | Recall not requested |
+| Same DP-1048, memory on before retain | **Needs review** | No applicable precedent in this run |
 | Same DP-1048, after retain | **Freight explained** | Retained document cited; DP-1017 / PO-7811 and a real Hindsight memory result returned |
 | Duplicate or changed bank | **Hold for review** | Hard check prevents recall |
 | Different vendor on same route | **Needs review** | No applicable precedent |
 | Same vendor, ₹1,400 itemized freight | **Needs review** | Outside the ₹1,200 cap |
 | Fresh demo run, no retained record | **Needs review** | No carryover from the prior run |
 
-Unit and contract tests also cover wrong scope, invalid evidence, unknown remittance details, lookup failures, and the explicit fixture. HTTP adapter stubs in the suite verify the request contract; the real Linux integration is a separate test. These checks establish behavior on synthetic cases, not performance, production readiness, or live Windows Hindsight support. See the [reproduction steps](README.md#verify-the-result).
+A separate Band Desktop review reran the same eight tests and checked the duplicate, changed-bank and other-vendor cases. Band was used for development review, not as a runtime dependency.
+
+[Unit and contract tests](secondcheck.test.mjs) also cover wrong scope, invalid evidence, unknown remittance details, lookup failures, and the explicit fixture. HTTP adapter stubs in the suite verify the request contract; the real Linux integration is a separate test. These checks establish behavior on synthetic cases, not performance, production readiness, or live Windows Hindsight support. See the [reproduction steps](docs/setup.md#check-the-results).
 
 ## Boundaries and next test
 

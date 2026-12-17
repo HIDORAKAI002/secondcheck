@@ -1,0 +1,15 @@
+{
+  "provider": "hindsight",
+  "cold": "Needs review",
+  "warm": "Freight explained",
+  "invoice": "DP-1048",
+  "priorInvoice": "DP-1017",
+  "priorPO": "PO-7811",
+  "boundaries": {
+    "duplicate": "Hold for review",
+    "bank-change": "Hold for review",
+    "other-vendor": "Needs review",
+    "over-cap": "Needs review"
+  },
+  "isolatedRun": "Needs review"
+}
