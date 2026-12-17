@@ -1,65 +1,102 @@
 # SecondCheck
 
-SecondCheck helps an accounts-payable reviewer explain an itemized freight variance without turning a past exception into payment authority. It uses [Vectorize Hindsight](https://github.com/vectorize-io/hindsight) to retain a verified source note and return it as evidence in a later, independent review. All examples, people and references are synthetic.
+A ₹1,200 freight charge can be familiar without being valid. SecondCheck gives an accounts-payable reviewer the earlier decision that explains a charge, and shows when that decision does not apply.
 
-## Watch the workflow
+The workbench compares the **same new invoice** with memory off and on. [Hindsight](https://github.com/vectorize-io/hindsight) retrieves an explanation previously recorded against a **different, reviewed invoice**. SecondCheck checks the scope and shows the source. It never approves invoices, changes payment details, or sends money. All data is synthetic.
 
-1. **Check new invoice without memory.** DP-1048 / PO-7842 contains ₹48,000 of goods and ₹1,200 in itemized freight. SecondCheck cannot explain the extra charge from the invoice alone.
-2. **Save reviewer’s exception.** Use a different invoice, DP-1017 / PO-7811, on which A. Rao (demo) reviewed freight addendum FR-17. Save the note as reusable evidence scoped to Deccan Paper Co., HYD-LM17, FCA HYD, separately itemized freight up to ₹1,200.
-3. **Check again with memory.** The exact same DP-1048 goes through a fresh isolated review request. A matching Hindsight result becomes a cited explanation, not an approval. Open **Technical receipt** to inspect document, memory and chunk identifiers.
-4. **Stress-test the controls.** Try an already logged invoice, a changed bank, a different supplier, and above-cap freight. Duplicates and bank changes stop before recall. Lookalikes and out-of-scope amounts still need human review.
+## Run the workbench
 
-The two checks share a demonstration scope but have different review identifiers. The warm check does not reuse its cold response or pass a chat transcript. **New demo** starts a different scope and does not delete the old note.
+Use **Node.js 22.13 or newer**. There are no npm dependencies to install.
 
-## Start locally, without a Hindsight Cloud key
+```bash
+git clone https://github.com/HIDORAKAI002/secondcheck.git
+cd secondcheck
+```
 
-Use **Node.js 22.13+** and **Python 3.12+**. The application itself has no npm dependencies. First startup of the official memory service downloads embedded PostgreSQL and a public multilingual E5 ONNX model; allow about 500 MB for the model plus the Python environment/database. It runs on CPU. Once cached, no third-party inference endpoint is required. The settings below use Hindsight's chunk retention and actual hybrid retrieval; they do not enable Hindsight Reflect, generative extraction, or consolidated observations.
+| Mode | Choose it for | Memory |
+| --- | --- | --- |
+| **Live Hindsight** | Review the actual integration | Hindsight retains and retrieves the precedent |
+| **Offline fixture** | Open the UI quickly or run without Python or a network | Local JSON simulation; no Hindsight calls |
 
-**Windows PowerShell, terminal 1** (in this source folder):
+### Live Hindsight, without a cloud key
 
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install "hindsight-api-slim[embedded-db,local-onnx]==1.3.2"
-    $env:HINDSIGHT_API_DATABASE_URL = "pg0"
-    $env:HINDSIGHT_API_LLM_PROVIDER = "none"
-    $env:HINDSIGHT_API_EMBEDDINGS_PROVIDER = "onnx"
-    $env:HINDSIGHT_API_RERANKER_PROVIDER = "rrf"
-    $env:HINDSIGHT_API_MCP_ENABLED = "false"
-    .\.venv\Scripts\hindsight-api.exe --host 127.0.0.1 --port 8888
+In the source directory, start Hindsight in one terminal. Use Python 3.12 or a newer version supported by the pinned package. The first startup needs network access to obtain dependencies, embedded PostgreSQL, and the multilingual E5 ONNX model. Allow 4 GB free for a fresh local setup. The service runs on CPU without a generative API key.
 
-**Linux/macOS, terminal 1**:
+**Linux/macOS**
 
-    python3 -m venv .venv
-    .venv/bin/python -m pip install "hindsight-api-slim[embedded-db,local-onnx]==1.3.2"
-    HINDSIGHT_API_DATABASE_URL=pg0 HINDSIGHT_API_LLM_PROVIDER=none \
-      HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx HINDSIGHT_API_RERANKER_PROVIDER=rrf \
-      HINDSIGHT_API_MCP_ENABLED=false \
-      .venv/bin/hindsight-api --host 127.0.0.1 --port 8888
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install 'hindsight-api-slim[embedded-db,local-onnx]==1.3.2'
+HINDSIGHT_API_DATABASE_URL=pg0 HINDSIGHT_API_LLM_PROVIDER=none \
+  HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx HINDSIGHT_API_RERANKER_PROVIDER=rrf \
+  HINDSIGHT_API_MCP_ENABLED=false \
+  .venv/bin/hindsight-api --host 127.0.0.1 --port 8888
+```
 
-Keep terminal 1 open until Hindsight reports startup complete. Open a **second terminal** in the source folder, run **npm start**, then open **http://127.0.0.1:4173**. The default SecondCheck bank is created for synthetic demo use as needed. For a different accessible bank or an existing Hindsight service, use the configuration below.
+**Windows PowerShell** (live setup instructions; Windows reproduction verified the fixture, not a native Hindsight installation)
 
-If Python 3.12 isn't registered under that exact launcher version, create the environment with an installed supported Python. See [official Hindsight installation](https://hindsight.ai/oss/developer/installation) and [configuration](https://hindsight.ai/oss/developer/configuration) for native dependencies, external PostgreSQL and server variants. Hindsight setup was tested on Linux; the Windows steps are provided for reproduction and were not run against a Windows installation.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "hindsight-api-slim[embedded-db,local-onnx]==1.3.2"
+$env:HINDSIGHT_API_DATABASE_URL = 'pg0'
+$env:HINDSIGHT_API_LLM_PROVIDER = 'none'
+$env:HINDSIGHT_API_EMBEDDINGS_PROVIDER = 'onnx'
+$env:HINDSIGHT_API_RERANKER_PROVIDER = 'rrf'
+$env:HINDSIGHT_API_MCP_ENABLED = 'false'
+.\.venv\Scripts\hindsight-api.exe --host 127.0.0.1 --port 8888
+```
 
-## Alternative: existing Hindsight endpoint
+Wait for Hindsight to report startup complete. In a second terminal in the same source directory, run `npm start`. Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and confirm the header says **Hindsight memory**.
 
-Copy **.env.example** to **.env** and set the HTTPS service origin plus a dedicated bank. If the service requires a key, set **HINDSIGHT_API_KEY** in the local environment or private **.env**. Start with **node --env-file=.env server.mjs**. Do not put credentials into the repository, browser or demo video. A review error is reported explicitly and defaults to human review; live mode never silently switches to a simulated backend.
+To use an existing service instead, copy [`.env.example`](.env.example) to `.env`, set `HINDSIGHT_BASE_URL` to the service origin and `HINDSIGHT_BANK` to a dedicated bank, and supply `HINDSIGHT_API_KEY` if required. For non-loopback services, use HTTPS and no path in the origin. Keep the key local. Start the app with `node --env-file=.env server.mjs`.
 
-For a deliberate offline simulation only, set **SECONDCHECK_FIXTURE=1** and run **npm start**. The UI displays **Fixture mode · not live Hindsight**. This path stores synthetic notes in a small local JSON file and does not demonstrate Hindsight. A separately exported interactive HTML preview (**node preview.mjs**), if used, is also a simulation and does not make network calls.
+### Offline fixture
 
-## Tests
+```bash
+SECONDCHECK_FIXTURE=1 npm start
+```
 
-Run **npm test** for rule, miniature API, fixture persistence and Hindsight adapter contract tests. The latter use an injected HTTP stub and are not proof that Hindsight is running. With both live services started, run **npm run smoke** (set **REQUIRE_HINDSIGHT=1** to fail if the app is in fixture mode). The smoke test exercises the web app API with a fresh run, rejects out-of-scope cases and prints real result IDs in live mode.
+```powershell
+$env:SECONDCHECK_FIXTURE = '1'
+npm start
+```
 
-## Where it lives
+Open the same local URL. The header says **Fixture mode · not live Hindsight**. To switch back to live, stop the server, clear `SECONDCHECK_FIXTURE` (`unset SECONDCHECK_FIXTURE` in Bash, or `Remove-Item Env:SECONDCHECK_FIXTURE` in PowerShell) and restart. Live mode never falls back to the fixture.
 
-| File | Responsibility |
+## Try the comparison
+
+1. **Check new invoice without memory.** DP-1048 / PO-7842 shows ₹48,000 in goods and ₹1,200 in itemized freight. Result: **Needs review**.
+2. **Save reviewer’s exception.** The historical case is DP-1017 / PO-7811. Its freight addendum covers Deccan Paper Co. on route HYD-LM17, under FCA HYD terms, up to ₹1,200.
+3. **Check again with memory.** The invoice stays unchanged and the server issues a new review ID. Result: **Freight explained** with a citation to the historical case. Expand **Technical receipt** to see the document, memory result and chunk fields.
+4. **Stress-test the controls.** Changed bank and duplicate cases stay on hold without recall. A different supplier or ₹1,400 freight stays **Needs review**.
+
+**New demo** starts a fresh run scope. It does not delete earlier records.
+
+## Verify the result
+
+```bash
+npm test
+REQUIRE_HINDSIGHT=1 npm run smoke
+```
+
+Use `$env:REQUIRE_HINDSIGHT='1'; npm run smoke` in PowerShell. Start the live app and Hindsight before running the second command. The smoke test fails if the provider is the fixture, compares the same invoice payload before/after retain, and confirms the holds and rejected lookalikes. Run `npm run smoke` without the requirement flag if you deliberately want to check the fixture instead.
+
+**Verified:** 8/8 tests on a clean Windows checkout and the Linux source package. The Windows fixture smoke passed and the live-only check rejected fixture mode. Separate Linux API and Chromium checks passed against an actual Hindsight OSS 1.3.2 service; the cold/warm comparison and receipt were visible in the browser. See [REPORT.md](REPORT.md) for the evidence and test boundaries.
+
+### If setup blocks you
+
+- **Wrong mode or memory unavailable:** Check the app and Hindsight are running independently, on different ports. Check the origin and bank settings (and access to the bank for a hosted service). An unavailable provider leaves the case with the reviewer.
+- **First-run download:** Let Hindsight finish installing PostgreSQL and caching the ONNX model. See [installation](https://hindsight.ai/oss/developer/installation) and [configuration](https://hindsight.ai/oss/developer/configuration) for supported Python, model, and database variants.
+- **Restricted cloud hosts only:** If a forced SOCKS proxy causes a missing-`socksio` error, install `socksio==1.0.0` in the Hindsight virtual environment. If your Linux environment disallows Unix sockets, an embedded PostgreSQL setting that worked in our restricted environment was `HINDSIGHT_API_DATABASE_URL='pg0://secondcheck-clean:55439?unix_socket_directories=%27%27&listen_addresses=%27127.0.0.1%27'`. Use a free port. Neither workaround is required by the app or a normal installation.
+
+## Repository map
+
+| Files | Responsibility |
 | --- | --- |
-| **index.html**, **theme.css**, **workbench.mjs** | Guided cold → retain → warm comparison, scope controls, technical receipt |
-| **fixtures.mjs** | One previously reviewed invoice and five synthetic current-case variations |
-| **review.mjs** | Review rules, scope checks and citation assembly |
-| **memory.mjs** | Server-side Hindsight retain/recall adapter; explicit fixture for offline smoke |
-| **server.mjs** | Loopback HTTP app; fixed routes and assets, no exposed key or server source |
-| **secondcheck.test.mjs**, **smoke.mjs** | Scoped automated tests and live end-to-end API checks |
+| `index.html`, `theme.css`, `workbench.mjs` | Guided comparison, case controls, source and receipt display |
+| `fixtures.mjs`, `review.mjs` | Synthetic cases and deterministic decisions |
+| `memory.mjs`, `server.mjs` | Server-side retain/recall, explicit fixture, loopback API |
+| `secondcheck.test.mjs`, `smoke.mjs` | Automated tests and end-to-end smoke |
+| `preview.mjs` | Standalone simulated HTML export, with no network calls |
 
-The server sends a synchronous retain to the bank and filters recall by run and vendor tags. It then checks scope and source metadata separately from ranking. A note can explain only an itemized freight difference with a matching source, vendor, route, term and amount. Duplicate and remittance checks stay outside memory. Numerical rules work in integer paise. There is no payments integration, file upload, production OCR, generative adjudication, or claim that an invoice is approved.
-
-This is a local single-user demo. Random run scopes prevent accidental carryover, not access by hostile users. Before real use, add authentication, separate tenant banks, verified reviewer identity, policy versioning, deletion and audit workflows. Never enter real invoice details in this version.
+The runtime consists of the local workbench, Node.js, and Hindsight in live mode. This is a local, single-user prototype. Do not enter real supplier, invoice, or bank details.
