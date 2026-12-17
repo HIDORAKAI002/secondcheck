@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="SecondCheck, a Hindsight-backed AP exception workbench.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="./brand.svg">
+  <link rel="stylesheet" href="./theme.css">
+  <script type="module" src="./workbench.mjs"></script>
+  <title>SecondCheck · AP exception desk</title>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to workbench</a>
+  <header class="topbar">
+    <div class="topinner">
+      <a class="brand" href="#" aria-label="SecondCheck home"><img src="./brand.svg" width="33" height="33" alt=""><span>SecondCheck</span></a>
+      <span class="topline"></span><span class="workspace">Accounts payable</span>
+      <span id="mode" class="mode"><span class="status-dot"></span><span>Connecting to workbench</span></span>
+      <button class="reset" type="button" id="new-run-button" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M4.3 10a8 8 0 1 1 1.9 7.5M4 4v6h6" stroke-linecap="round" stroke-linejoin="round"/></svg> New demo
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="titlebar" aria-labelledby="pagetitle">
+      <div><p class="eyebrow"><span></span> Review workspace</p><h1 id="pagetitle">Invoice exception desk</h1>
+        <p class="description">See what changes when a new invoice can cite a prior human review.</p></div>
+      <div class="run">
+        <svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M6 3.5h10l4.5 5V22H6zM16 3.5v5h4.5M9 11.5h8m-8 4h8m-8 3.5h5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <div><strong>Synthetic invoice data</strong><small id="run-reference">Session pending</small></div>
+      </div>
+    </section>
+
+    <div class="flow" aria-label="Guided demo steps">
+      <div class="steps">
+        <div class="step" id="step-1"><span class="step-num">1</span><div><strong>Cold check</strong><small>Start with only the invoice</small></div></div>
+        <div class="step" id="step-2"><span class="step-num">2</span><div><strong>Retain evidence</strong><small>Use a different, reviewed invoice</small></div></div>
+        <div class="step" id="step-3"><span class="step-num">3</span><div><strong>Warm check</strong><small>Recall in a fresh review</small></div></div>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <div class="file-side">
+        <section class="panel invoice" aria-labelledby="invoice-heading">
+          <div class="panel-header"><div><p class="label">Invoice under review</p><h2 id="invoice-heading">Loading invoice</h2></div><div class="fileid" id="invoice-id">—</div></div>
+          <dl class="facts">
+            <div><dt>Purchase order</dt><dd data-invoice="po">—</dd></div>
+            <div><dt>Freight route</dt><dd data-invoice="route">—</dd></div>
+            <div><dt>Terms</dt><dd data-invoice="term">—</dd></div>
+          </dl>
+          <dl class="ledger">
+            <div><dt>Goods on purchase order</dt><dd data-invoice="goods">—</dd></div>
+            <div class="variance"><dt><span class="variance-marker"></span> Itemized freight variance</dt><dd data-invoice="freight">—</dd></div>
+            <div class="ledger-total"><dt>Invoice total</dt><dd data-invoice="total">—</dd></div>
+          </dl>
+          <p class="bankline" id="bankline">Bank controls are checked before memory.</p>
+        </section>
+
+        <section class="panel controls" aria-labelledby="control-heading">
+          <div class="panel-header"><div><h2 id="control-heading">Stress-test the controls</h2><p class="muted" id="case-hint">Unlocks after the warm check.</p></div><span class="count" aria-hidden="true">05</span></div>
+          <div class="case-options" id="case-options" aria-label="Select a synthetic case"></div>
+        </section>
+      </div>
+
+      <section class="panel verdict" aria-labelledby="decision-heading">
+        <div class="panel-header sticky-title"><div><p class="label">SecondCheck review</p><h2 id="decision-heading">Decision trace</h2></div><span class="trace-label" id="trace-label">Awaiting check</span></div>
+        <div class="decision-body" id="trace-panel">
+          <div class="outcome" id="outcome" data-state="idle" aria-live="polite" aria-atomic="true">
+            <div class="result-glyph" id="result-glyph" aria-hidden="true">…</div><div>
+            <h3 id="verdict-title">Ready for a cold check</h3>
+            <p id="verdict-summary">Review DP-1048 without access to earlier exceptions.</p>
+          </div></div>
+          <div class="checks" id="checks" aria-label="Rule checks"></div>
+          <section id="source-panel" class="source" aria-labelledby="source-heading" hidden>
+            <p class="label">Recalled precedent</p><h3 id="source-heading">Source</h3>
+            <p class="scope" id="evidence-scope"></p><blockquote id="evidence-note"></blockquote>
+            <p class="source-meta" id="evidence-meta"></p>
+            <details><summary>Technical receipt</summary><dl class="receipt"><dt>Document</dt><dd id="evidence-document"></dd><dt>Memory result</dt><dd id="evidence-id"></dd><dt>Chunk</dt><dd id="evidence-chunk"></dd></dl><p id="evidence-excerpt"></p></details>
+          </section>
+          <section id="review-card" class="review-card" aria-labelledby="review-title" hidden>
+            <p class="label">Different invoice, already reviewed</p><h3 id="review-title"></h3>
+            <p id="review-scope" class="scope"></p>
+            <label for="review-note" class="field-label">Reviewer’s rationale</label>
+            <textarea id="review-note" minlength="16" maxlength="480" rows="4"></textarea>
+            <p class="review-hint">Synthetic note only. Sent to the configured memory service. Saving confirms this scope for future invoices, not payment.</p>
+          </section>
+          <div class="round-grid" aria-label="Cold and warm comparison">
+            <div><p>Without memory</p><strong id="cold-status">Not checked</strong><small id="cold-ref"></small></div>
+            <div><p>With memory</p><strong id="warm-status">Not checked</strong><small id="warm-ref"></small></div>
+          </div>
+          <p id="action-note" class="action-note" role="status"></p>
+          <div class="actions">
+            <button class="primary" type="button" id="cold-button" disabled>Check new invoice without memory <span aria-hidden="true">→</span></button>
+            <button class="primary" type="button" id="retain-button" hidden>Save reviewer’s exception <span aria-hidden="true">→</span></button>
+            <button class="primary" type="button" id="warm-button" hidden>Check again with memory <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <footer class="verdict-foot">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2.5l7 3v6c0 4.5-3.5 7.4-7 9.5-3.5-2.1-7-5-7-9.5v-6l7-3zM9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Advisory only. SecondCheck never approves or pays an invoice.
+        </footer>
+      </section>
+    </div>
+
+    <footer class="main-footer"><span>One scoped exception. A source for every explanation.</span><span id="memory-footer">No invoice data is sent to a payment network.</span></footer>
+  </main>
+</body>
+</html>

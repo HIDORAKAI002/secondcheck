@@ -1,0 +1,13 @@
+{
+  "name": "secondcheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A memory-backed freight exception desk for accounts payable",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test secondcheck.test.mjs",
+    "smoke": "node smoke.mjs"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.venv/
+.env*
+!.env.example
+.secondcheck*
+*.log
+coverage/
+__pycache__/
+.DS_Store
